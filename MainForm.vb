@@ -507,7 +507,13 @@ Public Class MainForm
         If SysprepConfiguration.CopyProfile Then
             Try
                 Dim cpXmlPath As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "sysprep_copyprofile.xml")
-                File.WriteAllText(cpXmlPath, My.Resources.UnattendXml_CopyProfile, UTF8)
+                Dim unattendContents As String = ""
+                Select Case Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE", EnvironmentVariableTarget.Machine)
+                    Case "X86" : unattendContents = My.Resources.UnattendXml_CopyProfile_x86
+                    Case "AMD64" : unattendContents = My.Resources.UnattendXml_CopyProfile_amd64
+                    Case "ARM64" : unattendContents = My.Resources.UnattendXml_CopyProfile_arm64
+                End Select
+                File.WriteAllText(cpXmlPath, unattendContents, UTF8)
                 sysprepCommandLine &= String.Format("/unattend:{0} ", Quote & cpXmlPath & Quote)
             Catch ex As Exception
                 DynaLog.LogMessage("Could not prepare unattended for copyprofile. Error message: " & ex.Message)
