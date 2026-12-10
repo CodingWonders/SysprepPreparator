@@ -27,6 +27,7 @@ Namespace Helpers.PreparationTasks
 
                 Dim progressCallback As DismProgressCallback = Sub(progress As DismProgress)
                                                                    ReportSubProcessStatus(String.Format("{0} ({1}%)", GetValueFromLanguageData("DismComponentCleanupPT_SubProcessReporting.SPR_Message1"), progress.Current / 10))
+                                                                   If progress.Total > 0 Then ReportProgress((progress.Current / progress.Total) * 100)
                                                                End Sub
 
                 Using sysSession As DismSession = DismApi.OpenOnlineSession()

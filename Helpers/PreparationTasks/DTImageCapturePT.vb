@@ -464,6 +464,7 @@ Namespace Helpers.PreparationTasks
 
             Try
                 ReportSubProcessStatus(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message1"))
+                ReportProgress(0)
                 DynaLog.LogMessage("Copying boot image to destination...")
                 File.Copy(sourceFile, destinationFile, True)
                 ' To make sure we can make changes we'll get file attributes and remove the readonly attribute
@@ -479,6 +480,7 @@ Namespace Helpers.PreparationTasks
                 ' over to the local disk. Then we call bcdedit as usual. Since we do a recursive copy, we'll
                 ' simply call an external method.
                 CopyRecursive(bootSourceFolder, bootFileDestinationFolder)
+                ReportProgress(5)
 
                 If Not IsInTestMode Then
                     ReportSubProcessStatus(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message2"))
@@ -486,22 +488,26 @@ Namespace Helpers.PreparationTasks
                     ' Update BCD only when we AREN'T in test mode.
                     UpdateBcd(Path.Combine(bootFileDestinationFolder, "boot.sdi"), destinationFile, destinationRollbackFile)
                 End If
+                ReportProgress(10)
 
                 DynaLog.LogMessage("Mounting DT PE image...")
                 ReportSubProcessStatus(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message3"))
                 MountImage(destinationFile, 1, destinationMountDir, False, Sub(progress As DismProgress)
                                                                                If progress.Current > 100 Then Exit Sub
+                                                                               ReportProgress(10, 30, progress.Current)
                                                                                ReportSubProcessStatus(String.Format(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message4"), progress.Current))
                                                                            End Sub)
                 ' Perform modifications to image
                 DynaLog.LogMessage("Allowing the DT PE to load the image capture script automatically...")
                 DynaLog.LogMessage("Modifying boot image to load capture script...")
                 ModifyImage(destinationMountDir)
+                ReportProgress(40)
                 ' Unmount the image
                 DynaLog.LogMessage("Unmounting DT PE image...")
                 ReportSubProcessStatus(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message5"))
                 UnmountImage(destinationMountDir, True, Sub(progress As DismProgress)
                                                             If (progress.Current / 2) > 100 Then Exit Sub
+                                                            ReportProgress(40, 60, progress.Current / 2)
                                                             ReportSubProcessStatus(String.Format(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message6"), Math.Round((progress.Current / 2), 0)))
                                                         End Sub, True)
 
@@ -509,6 +515,7 @@ Namespace Helpers.PreparationTasks
                 Try
                     ReportSubProcessStatus("Creating rollback image...")
                     File.Copy(destinationFile, destinationRollbackFile, True)
+                    ReportProgress(65)
                     CreateBarylRollbackImage(destinationRollbackFile, destinationMountDir)
                 Catch ex As Exception
 
@@ -584,6 +591,7 @@ Namespace Helpers.PreparationTasks
             ReportSubProcessStatus(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message3"))
             MountImage(SourceRollbackImage, 1, RollbackMountDirectory, False, Sub(progress As DismProgress)
                                                                                   If progress.Current > 100 Then Exit Sub
+                                                                                  ReportProgress(65, 80, progress.Current)
                                                                                   ReportSubProcessStatus(String.Format(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message4"), progress.Current))
                                                                               End Sub)
             ' Perform modifications to image
@@ -611,6 +619,7 @@ Namespace Helpers.PreparationTasks
             ReportSubProcessStatus(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message5"))
             UnmountImage(RollbackMountDirectory, True, Sub(progress As DismProgress)
                                                            If (progress.Current / 2) > 100 Then Exit Sub
+                                                           ReportProgress(80, 100, progress.Current / 2)
                                                            ReportSubProcessStatus(String.Format(GetValueFromLanguageData("DTImageCapturePT_SubProcessReporting.SPR_Message6"), Math.Round((progress.Current / 2), 0)))
                                                        End Sub, True)
         End Sub

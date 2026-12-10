@@ -57,11 +57,22 @@ Public Class MainForm
     ''' <remarks></remarks>
     Public Event SubProcessStatusUpdated(Status As String)
 
+    ''' <summary>
+    ''' This event is raised when a Preparation Task updates its overall percentage
+    ''' </summary>
+    ''' <param name="Percentage">The overall percentage of the running Preparation Task</param>
+    Public Event TaskProgressUpdated(Percentage As Double)
+
     Public Event CheckFinished(Check As CompatibilityCheckerProviderStatus)
 
     Private Const CodeName As String = "baryl"
 
     Private TaskNames As New List(Of String)
+
+    ''' <summary>
+    ''' The index of the Preparation Task that is currently running
+    ''' </summary>
+    Private ActiveTaskIndex As Integer = -1
 
     ''' <summary>
     ''' Handles the TaskStarted event
@@ -70,7 +81,19 @@ Public Class MainForm
     ''' <remarks></remarks>
     Private Sub OnTaskStarted(taskName As String) Handles Me.TaskStarted
         Dim ControlIndex As Integer = TaskNames.FindIndex(Function(tn) tn = taskName)
+        ActiveTaskIndex = ControlIndex
         If ControlIndex > -1 Then flpTasks.Controls.Cast(Of PTActivityReporterControl)()(ControlIndex).SetActive()
+    End Sub
+
+    ''' <summary>
+    ''' Handles the TaskProgressUpdated event
+    ''' </summary>
+    ''' <param name="Percentage">The overall percentage of the running Preparation Task</param>
+    Private Sub OnTaskProgressUpdated(Percentage As Double) Handles Me.TaskProgressUpdated
+        Dim ControlIndex As Integer = ActiveTaskIndex
+        If ControlIndex > -1 AndAlso ControlIndex < flpTasks.Controls.Count Then
+            flpTasks.Controls.Cast(Of PTActivityReporterControl)()(ControlIndex).SetProgress(Percentage)
+        End If
     End Sub
 
     ''' <summary>
@@ -129,6 +152,14 @@ Public Class MainForm
     ''' <remarks></remarks>
     Sub ReportSubProcessStatusUpdate(Status As String)
         RaiseEvent SubProcessStatusUpdated(Status)
+    End Sub
+
+    ''' <summary>
+    ''' A public method for the PT Helper to report the overall percentage of the running task
+    ''' </summary>
+    ''' <param name="Percentage">The overall percentage of the running task</param>
+    Sub ReportTaskProgressUpdate(Percentage As Double)
+        RaiseEvent TaskProgressUpdated(Percentage)
     End Sub
 
     Sub ReportCheckFinished(Check As CompatibilityCheckerProviderStatus)
@@ -380,6 +411,9 @@ Public Class MainForm
                                                                                            End Sub,
                                                                  ProgressSubProcessReporter:=Sub(Status As String)
                                                                                                  ReportSubProcessStatusUpdate(Status)
+                                                                                             End Sub,
+                                                                 ProgressPercentageReporter:=Sub(Percentage As Double)
+                                                                                                 ReportTaskProgressUpdate(Percentage)
                                                                                              End Sub)
                        End Function)
         PowerManagementHelper.EnableSystemSleepMode()

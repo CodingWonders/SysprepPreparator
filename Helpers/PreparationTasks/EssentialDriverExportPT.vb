@@ -56,7 +56,10 @@ Namespace Helpers.PreparationTasks
                 If installedEssentialDrivers Is Nothing Then Return PreparationTaskStatus.Failed
                 DynaLog.LogMessage("SCSI Adapters/Storage Controllers in installation: " & installedEssentialDrivers.Count)
 
-                For Each essentialDriver In installedEssentialDrivers
+                Dim essentialDriverList As List(Of DismDriverPackage) = installedEssentialDrivers.ToList()
+                For driverIndex As Integer = 0 To essentialDriverList.Count - 1
+                    Dim essentialDriver As DismDriverPackage = essentialDriverList(driverIndex)
+                    ReportProgress((driverIndex / essentialDriverList.Count) * 100)
                     ' Extract the name from the original path
                     Dim drvName As String = Path.GetFileName(essentialDriver.OriginalFileName)
                     Dim destinationAdapterPath As String = Path.Combine(BaseWorkDir, PTWorkDir, drvName)

@@ -16,7 +16,7 @@ Namespace Helpers.PreparationTasks
         ''' </summary>
         ''' <returns>Whether the operation succeeded</returns>
         ''' <remarks></remarks>
-        Private Function ClearEventLogs() As Boolean
+        Private Function ClearEventLogs(Optional PhaseStart As Double = 0.0, Optional PhaseEnd As Double = 100.0) As Boolean
             DynaLog.LogMessage("Preparing to clear event logs...")
             Try
                 DynaLog.LogMessage("Getting event logs...")
@@ -29,6 +29,7 @@ Namespace Helpers.PreparationTasks
                                                                  EventLogs.Count,
                                                                  Math.Round((Array.IndexOf(EventLogs, EventLogEntry) / EventLogs.Count) * 100, 0),
                                                                  EventLogEntry))
+                            ReportProgress(PhaseStart, PhaseEnd, (Array.IndexOf(EventLogs, EventLogEntry) / EventLogs.Count) * 100)
                             Try
                                 DynaLog.LogMessage("Clearing event log " & EventLogEntry & "...")
                                 session.ClearLog(EventLogEntry)
@@ -72,6 +73,7 @@ Namespace Helpers.PreparationTasks
                                                              EventLogs.Count,
                                                              Math.Round((Array.IndexOf(EventLogs, EventLogEntry) / EventLogs.Count) * 100, 0),
                                                              EventLogEntry))
+                        ReportProgress(0, 50, (Array.IndexOf(EventLogs, EventLogEntry) / EventLogs.Count) * 100)
 
                         Dim evtxFileName As String = String.Format("{0}.evtx", EventLogEntry.Replace("/", "--"))
                         DynaLog.LogMessage("Determining if evtx file " & evtxFileName & " exists...")
@@ -102,7 +104,8 @@ Namespace Helpers.PreparationTasks
             If Not IsInAutoMode Then ExportEventLogs()              ' exporting event logs will not be done in auto mode for now
             If IsInTestMode Then Return PreparationTaskStatus.Skipped
             ReportSubProcessStatus(GetValueFromLanguageData("EventLogPT_SubProcessReporting.SPR_Message2"))
-            Return If(ClearEventLogs(), PreparationTaskStatus.Succeeded, PreparationTaskStatus.Failed)
+            ' When logs are exported, that phase takes the first half of the overall progress
+            Return If(ClearEventLogs(If(IsInAutoMode, 0.0, 50.0), 100.0), PreparationTaskStatus.Succeeded, PreparationTaskStatus.Failed)
         End Function
 
         ''' <summary>

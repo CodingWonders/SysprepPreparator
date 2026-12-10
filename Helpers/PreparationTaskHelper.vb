@@ -38,11 +38,13 @@ Namespace Helpers
         ''' <param name="ProgressStartReporter">(Optional) An event handler for PT start events</param>
         ''' <param name="ProgressFinishedReporter">(Optional) An event handler for PT finish events</param>
         ''' <param name="ProgressSubProcessReporter">(Optional) An event handler for PT subprocess status change events</param>
+        ''' <param name="ProgressPercentageReporter">(Optional) An event handler for overall PT percentage changes</param>
         ''' <returns>All the success events</returns>
         ''' <remarks></remarks>
         Public Function RunTasks(Optional ProgressStartReporter As Action(Of String) = Nothing,
                                  Optional ProgressFinishedReporter As Action(Of Dictionary(Of String, PreparationTask.PreparationTaskStatus), Double) = Nothing,
-                                 Optional ProgressSubProcessReporter As Action(Of String) = Nothing) As List(Of Boolean)
+                                 Optional ProgressSubProcessReporter As Action(Of String) = Nothing,
+                                 Optional ProgressPercentageReporter As Action(Of Double) = Nothing) As List(Of Boolean)
             DynaLog.LogMessage("Preparing to run Preparation Tasks (PTs)...")
             Dim StatusList As New List(Of Boolean)
 
@@ -53,6 +55,7 @@ Namespace Helpers
                 If ProgressStartReporter IsNot Nothing Then ProgressStartReporter.Invoke(PreparationTaskModule)
                 DynaLog.LogMessage("PT to run: " & PreparationTaskModules(PreparationTaskModule).GetType().Name, False)
                 PreparationTaskModules(PreparationTaskModule).SubProcessReporter = ProgressSubProcessReporter
+                PreparationTaskModules(PreparationTaskModule).ProgressReporter = ProgressPercentageReporter
                 Dim result As PreparationTask.PreparationTaskStatus = PreparationTaskModules(PreparationTaskModule).RunPreparationTask()
                 Select Case result
                     Case PreparationTask.PreparationTaskStatus.Succeeded

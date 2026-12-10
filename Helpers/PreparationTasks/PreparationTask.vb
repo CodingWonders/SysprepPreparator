@@ -68,6 +68,11 @@ Namespace Helpers.PreparationTasks
         Protected Friend SubProcessReporter As Action(Of String) = Nothing
 
         ''' <summary>
+        ''' An event sender for overall Preparation Task progress changes (0-100)
+        ''' </summary>
+        Protected Friend ProgressReporter As Action(Of Double) = Nothing
+
+        ''' <summary>
         ''' The base working directory for all Preparation Tasks.
         ''' </summary>
         Protected Friend ReadOnly BaseWorkDir As String = String.Format("{0}\CWS_SYSPRP", Environment.GetEnvironmentVariable("SYSTEMDRIVE"))
@@ -101,6 +106,27 @@ Namespace Helpers.PreparationTasks
             If SubProcessReporter IsNot Nothing Then
                 SubProcessReporter.Invoke(Status)
             End If
+        End Sub
+
+        ''' <summary>
+        ''' Reports the overall progress of this Preparation Task.
+        ''' </summary>
+        ''' <param name="Percentage">The overall percentage (0-100) of this Preparation Task</param>
+        Public Sub ReportProgress(Percentage As Double)
+            If ProgressReporter Is Nothing Then Exit Sub
+            If Double.IsNaN(Percentage) Then Exit Sub
+            ProgressReporter.Invoke(Math.Max(0.0, Math.Min(100.0, Percentage)))
+        End Sub
+
+        ''' <summary>
+        ''' Reports the overall progress of this Preparation Task given the progress of one of its phases.
+        ''' </summary>
+        ''' <param name="PhaseStart">The overall percentage at which the phase starts</param>
+        ''' <param name="PhaseEnd">The overall percentage at which the phase ends</param>
+        ''' <param name="PhasePercentage">The progress (0-100) within the phase</param>
+        Public Sub ReportProgress(PhaseStart As Double, PhaseEnd As Double, PhasePercentage As Double)
+            Dim clamped As Double = Math.Max(0.0, Math.Min(100.0, PhasePercentage))
+            ReportProgress(PhaseStart + ((PhaseEnd - PhaseStart) * clamped / 100))
         End Sub
 
         ''' <summary>
